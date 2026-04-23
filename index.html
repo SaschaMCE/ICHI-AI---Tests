@@ -44,7 +44,14 @@
         </div>
       </div>
 
-      <div class="chips" id="project-chips"></div>
+      <div class="filter-bar">
+        <button class="filter-pill" id="btn-filter" aria-haspopup="dialog">
+          <svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path d="M3 5h18M6 12h12M10 19h4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+          <span id="filter-label">All</span>
+          <span class="filter-count" id="filter-count">0</span>
+          <svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+      </div>
 
       <main class="list-wrap">
         <ul id="notes-list" class="notes-list"></ul>
@@ -214,6 +221,26 @@
         <ul class="projects-list" id="projects-list"></ul>
       </div>
     </section>
+
+    <!-- Filter bottom sheet -->
+    <div id="sheet-filter" class="sheet-root" aria-hidden="true">
+      <div class="sheet-backdrop" data-close></div>
+      <div class="sheet" role="dialog" aria-labelledby="sheet-filter-title">
+        <div class="sheet-handle"></div>
+        <div class="sheet-head">
+          <h2 id="sheet-filter-title">Filter by project</h2>
+          <button class="sheet-done" data-close>Done</button>
+        </div>
+        <div class="sheet-search">
+          <svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M21 21l-4.3-4.3" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+          <input id="sheet-search-input" type="search" placeholder="Search projects" autocomplete="off" />
+        </div>
+        <ul class="sheet-list" id="sheet-filter-list"></ul>
+        <div class="sheet-footer">
+          <button class="ghost-btn full" id="sheet-manage">Manage projects</button>
+        </div>
+      </div>
+    </div>
 
     <!-- Toast -->
     <div id="toast" class="toast"></div>
