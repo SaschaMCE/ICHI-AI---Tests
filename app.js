@@ -87,6 +87,9 @@
       state.projects = JSON.parse(localStorage.getItem(LS_KEYS.projects) || '["Personal","Work","Ideas"]');
     } catch { state.projects = ['Personal', 'Work', 'Ideas']; }
     state.filter = localStorage.getItem(LS_KEYS.filter) || 'All';
+    if (state.filter !== 'All' && state.filter !== 'Uncategorized' && !state.projects.includes(state.filter)) {
+      state.filter = 'All';
+    }
     state.theme = localStorage.getItem(LS_KEYS.theme);
   };
 
@@ -118,22 +121,66 @@
   };
 
   // ---------------- Rendering ----------------
+  const countFor = (name) => {
+    if (name === 'All') return state.notes.length;
+    if (name === 'Uncategorized') return state.notes.filter(n => !n.project).length;
+    return state.notes.filter(n => n.project === name).length;
+  };
+
   const renderChips = () => {
-    const container = $('#project-chips');
-    const all = ['All', ...state.projects];
-    container.innerHTML = '';
-    all.forEach(p => {
-      const c = document.createElement('button');
-      c.className = 'chip' + (state.filter === p ? ' active' : '');
-      c.textContent = p;
-      c.onclick = () => {
-        state.filter = p;
-        save();
-        renderChips();
-        renderList();
-      };
-      container.appendChild(c);
-    });
+    // Filter pill now shows current filter + count
+    $('#filter-label').textContent = state.filter === 'All' ? 'All projects' : state.filter;
+    $('#filter-count').textContent = countFor(state.filter);
+  };
+
+  const renderFilterSheet = () => {
+    const q = ($('#sheet-search-input').value || '').toLowerCase().trim();
+    const list = $('#sheet-filter-list');
+    list.innerHTML = '';
+    const entries = [
+      { name: 'All', label: 'All projects', icon: 'all' },
+      { name: 'Uncategorized', label: 'Uncategorized', icon: 'dot' },
+      ...state.projects.map(p => ({ name: p, label: p, icon: 'folder' }))
+    ];
+    entries
+      .filter(e => !q || e.label.toLowerCase().includes(q))
+      .forEach(e => {
+        const li = document.createElement('li');
+        li.className = 'sheet-item' + (state.filter === e.name ? ' active' : '');
+        const svgIcon = e.icon === 'all'
+          ? '<svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>'
+          : e.icon === 'dot'
+            ? '<svg viewBox="0 0 24 24" width="8" height="8" aria-hidden="true"><circle cx="12" cy="12" r="4" fill="currentColor"/></svg>'
+            : '<svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path d="M3 7h7l2 2h9v10a2 2 0 01-2 2H3a2 2 0 01-2-2V9a2 2 0 012-2z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>';
+        li.innerHTML = `
+          <span class="si-icon">${svgIcon}</span>
+          <span class="si-name">${escapeHtml(e.label)}</span>
+          <span class="si-count">${countFor(e.name)}</span>
+          <span class="si-check">
+            <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M5 12l5 5L20 7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </span>
+        `;
+        li.onclick = () => {
+          state.filter = e.name;
+          save();
+          renderChips();
+          renderList();
+          renderFilterSheet();
+          closeFilterSheet();
+        };
+        list.appendChild(li);
+      });
+  };
+
+  const openFilterSheet = () => {
+    $('#sheet-search-input').value = '';
+    renderFilterSheet();
+    $('#sheet-filter').classList.add('open');
+    $('#sheet-filter').setAttribute('aria-hidden', 'false');
+  };
+  const closeFilterSheet = () => {
+    $('#sheet-filter').classList.remove('open');
+    $('#sheet-filter').setAttribute('aria-hidden', 'true');
   };
 
   const renderList = () => {
@@ -143,7 +190,8 @@
     list.innerHTML = '';
 
     let filtered = state.notes.slice().sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
-    if (state.filter !== 'All') filtered = filtered.filter(n => n.project === state.filter);
+    if (state.filter === 'Uncategorized') filtered = filtered.filter(n => !n.project);
+    else if (state.filter !== 'All') filtered = filtered.filter(n => n.project === state.filter);
     if (q) {
       filtered = filtered.filter(n =>
         (n.title || '').toLowerCase().includes(q) ||
@@ -624,6 +672,16 @@
     // Projects nav
     $('#btn-projects').onclick = () => { renderProjectsPage(); showScreen('#screen-projects'); };
     $('#btn-back-projects').onclick = () => showScreen('#screen-home');
+
+    // Filter pill + sheet
+    $('#btn-filter').onclick = openFilterSheet;
+    $$('#sheet-filter [data-close]').forEach(el => el.onclick = closeFilterSheet);
+    $('#sheet-search-input').addEventListener('input', renderFilterSheet);
+    $('#sheet-manage').onclick = () => {
+      closeFilterSheet();
+      renderProjectsPage();
+      showScreen('#screen-projects');
+    };
 
     // Recording
     $('#btn-record').onclick = () => {
